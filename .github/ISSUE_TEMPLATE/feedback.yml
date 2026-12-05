@@ -28,7 +28,7 @@ body:
     id: good
     attributes:
       label: よかった所
-      placeholder: 例）片麻岩と結晶片岩のちがいがわかった
+      placeholder: 例）「普通二輪免許」は何歳からかわかった
     validations:
       required: false
   - type: textarea

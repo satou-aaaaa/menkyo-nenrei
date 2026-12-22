@@ -91,6 +91,18 @@ const NEVER = {};
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check(`2か月のうちに${G.KINDS.length}種類が全部出る・前の日と同じ組の日が少ない`, cover.size === G.KINDS.length && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  // 上級は前の日の上級の種類を出さない（2026-12-23 から。種類が足りない分だけ前の日の種類を使う）。過去の日（〜12-22）は作ったときのまま。game-fun の「前の日の上級と同じ種類」の見張り
+  {
+    const K = G.kindsOf(2, "2026-12-23").length, allow = Math.max(0, 7 - K), dh0 = Date.parse("2026-12-23");
+    let prevK = null, worst = 0, same = 0, total = 0;
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(dh0 + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]);
+      if (prevK) { const c = ks.filter((k) => prevK.includes(k)).length; worst = Math.max(worst, c); same += c; total += 3; }
+      prevK = ks;
+    }
+    check(`上級（2026-12-23 から）は前の日の上級と同じ種類が1日に${allow}つまで（むずかしい種類 ${K} 個。重なったのは ${same}/${total}）`, worst <= allow, `最大${worst}`);
+    check("上級（〜2026-12-22）は作ったときのまま（直した決まりは明日以降の日から）", G.hardTags("2026-12-22").join(" ") === "junchu-shiken|2026-12-22:h0 chugata-tokurei|2026-12-22:h1 nishu-tokurei|2026-12-22:h2", G.hardTags("2026-12-22").join(" "));
+  }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-17 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);

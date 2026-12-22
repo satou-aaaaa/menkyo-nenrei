@@ -156,10 +156,29 @@
     const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
-  // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
-  function hardTags(date) {
+  // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）。2026-12-23 から、前の日の上級の種類を出さず、前の2日の種類も後回しにする（種類が足りないときは前の日の種類を最小限だけ使う）。それより前の日は作ったときのまま
+  const HARD_FROM = "2026-12-23";
+  const dayBefore = (d) => new Date(Date.parse(d + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+  const hardMemo = new Map();
+  function hardOld(date) {
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
+  }
+  function hardTags(date) {
+    if (date < HARD_FROM) return hardOld(date);
+    const tagsOf = (d) => (d < HARD_FROM ? hardOld(d) : hardMemo.get(d));
+    const chain = [];
+    for (let d = date; d >= HARD_FROM && !hardMemo.has(d); d = dayBefore(d)) chain.push(d);
+    for (const d of chain.reverse()) {
+      const dh = dailyTags(d)[4].split("|")[0], R = rng(seedOf("hard:" + d));
+      const p1 = new Set(tagsOf(dayBefore(d)).map((t) => t.split("|")[0])), p2 = new Set(tagsOf(dayBefore(dayBefore(d))).map((t) => t.split("|")[0]));
+      const cand = kindsOf(2, d).filter((x) => x !== dh);
+      const tiers = [cand.filter((x) => !p1.has(x) && !p2.has(x)), cand.filter((x) => !p1.has(x) && p2.has(x)), cand.filter((x) => p1.has(x))];
+      const h = [];
+      for (const t of tiers) h.push(...pickN(R, t, 3 - h.length));
+      hardMemo.set(d, h.map((id, i) => `${id}|${d}:h${i}`));
+    }
+    return hardMemo.get(date).slice();
   }
 
   const MKN = { KINDS, BY, GROUPS, GRP_OF, GRP_WHY, LV, SRC, LEVELS, ORGS: LEVELS, kindsOf, seedOf, rng, make, keyOf, dailyTags, hardTags, pickN };

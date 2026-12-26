@@ -130,6 +130,13 @@
     K("kenin-nishu", 2, "21歳", "keiken", "牽引第二種免許", "ほかの第二種免許と同じ年齢です。", "牽引第二種免許の運転免許試験については、二十一歳…以上の者で…",
       "牽引第二種免許の試験は、21歳からです。牽引免許なども持ち、通算3年以上の経験が要ります（道路交通法 第96条第5項）。",
       ["牽引第二種免許（お客を乗せた車を引っぱる免許）を受けられる年齢（ふつうの場合）。", "牽引第二種免許の試験を受けられる年齢（ふつうの場合）。", "お客を乗せる車を牽引する第二種免許の年齢（ふつうの場合）。", "牽引第二種免許を受けられる年齢（ふつうの場合）。", "牽引第二種免許の運転免許試験を受けられるのは（ふつうの場合）。"], ["18歳"], "試験"),
+    // ---- 2026-12-28 から出す上級の種類（上級が前の日と同じ種類になるのを防ぐ。条文の表は変えず、第二種免許の種類・特例を別の種類にした） ----
+    { ...K("chugata-nishu", 2, "21歳", "keiken", "中型第二種免許", "中型免許より1つ上の年齢です。", "牽引第二種免許以外の第二種免許の運転免許試験については、二十一歳…以上の者で…",
+      "中型第二種免許の試験は、21歳からです。中型免許の20歳より1つ上で、ほかの免許を通算3年以上持っていることも要ります（道路交通法 第96条第5項）。",
+      ["中型第二種免許（中型のバスなどでお客を運ぶ免許）を受けられる年齢（ふつうの場合）。", "中型第二種免許の試験を受けられる年齢（ふつうの場合）。", "お客を乗せる中型車を運転する第二種免許の年齢（ふつうの場合）。", "中型第二種免許を受けられる年齢（ふつうの場合）。", "中型第二種免許の運転免許試験を受けられるのは（ふつうの場合）。"], ["20歳"], "試験"), since: "2026-12-28" },
+    { ...K("kenin-nishu-tokurei", 2, "19歳", "keiken", "牽引第二種免許（特例の教習）", "ほかの第二種免許の特例と同じ年齢です。", "牽引第二種免許の運転免許試験については、二十一歳（政令で定める教習を修了した者…にあつては、十九歳）以上の者で…",
+      "政令で決める教習を終えた人は、牽引第二種免許の試験を19歳から受けられます。ふつうは21歳です（道路交通法 第96条第5項）。",
+      ["政令で決める教習を終えた人が、牽引第二種免許の試験を受けられる年齢。", "特例の教習を修了した人の、牽引第二種免許の試験の年齢。", "特例教習を終えた人が牽引第二種免許を受けられる年齢。", "牽引第二種免許の特例（政令で定める教習）の年齢。", "特例の教習を終えた人が、牽引第二種免許の試験を受けられるのは。"], ["21歳"], "試験"), since: "2026-12-28" },
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
@@ -151,9 +158,16 @@
   // 同じ問題かを見分ける鍵（種類・言い方・選び肢の組）
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
 
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-28 から上級の種類は前の日と重ならないよう回して選ぶ（上級が5種類だと前の日と必ず重なり49%）。上級の種類を5→7に足したので、7種類を3つずつ回す。
+  // 今日のむずかしい1問は、その日の上級の3種類のほかから選ぶ。2026-12-28 より前の日は変えない
+  const HARD_ROT_FROM = "2026-12-28";
+  const hardWin = (date) => hardPick(date, kindsOf(2, date), kindsOf(1, date), 3);
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。種類は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, date >= HARD_ROT_FROM ? kindsOf(2, date).filter((x) => !hardWin(date).includes(x)) : kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）。2026-12-23 から、前の日の上級の種類を出さず、前の2日の種類も後回しにする（種類が足りないときは前の日の種類を最小限だけ使う）。それより前の日は作ったときのまま
@@ -165,6 +179,7 @@
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) return hardWin(date).map((id, i) => `${id}|${date}:h${i}`);
     if (date < HARD_FROM) return hardOld(date);
     const tagsOf = (d) => (d < HARD_FROM ? hardOld(d) : hardMemo.get(d));
     const chain = [];

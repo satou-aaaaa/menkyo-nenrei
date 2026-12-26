@@ -1,4 +1,4 @@
-// 免許は何歳から？の検査。問題の作り方（17種類×3000問：選び肢・答えは1つ・答えと系統が条文の表どおり・出典がある）・
+// 免許は何歳から？の検査。問題の作り方（19種類×3000問：選び肢・答えは1つ・答えと系統が条文の表どおり・出典がある）・
 // 今日の5問と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・まちがい・ヒント・続きから・
 // 上級・練習・とことん・免許帳・実績・カレンダー・あとから・文字の大きさ・言い方（公式の情報の代わりにしない）・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -27,7 +27,7 @@ const TB = {
   ogata: ["21歳", "keiken", "第96条"], chugata: ["20歳", "keiken", "第96条"], junchu: ["18歳", "nashi", "第88条"], "ogata-toku": ["18歳", "nashi", "第88条"],
   "ogata-nirin": ["18歳", "nashi", "第88条"], kenin: ["18歳", "motsu", "第96条第4項"], "futsu-shiken": ["17歳6か月", "nashi", "第96条"], nishu: ["21歳", "keiken", "第96条第5項"],
   "junchu-shiken": ["17歳6か月", "nashi", "第96条"], "ogata-tokurei": ["19歳", "keiken", "第88条"], "chugata-tokurei": ["19歳", "keiken", "第88条"], "nishu-tokurei": ["19歳", "keiken", "第96条第5項"],
-  "kenin-nishu": ["21歳", "keiken", "第96条第5項"],
+  "kenin-nishu": ["21歳", "keiken", "第96条第5項"], "chugata-nishu": ["21歳", "keiken", "第96条第5項"], "kenin-nishu-tokurei": ["19歳", "keiken", "第96条第5項"],
 };
 // 年齢の並び（若い順）
 const ORDER = ["16歳", "17歳6か月", "18歳", "19歳", "20歳", "21歳"];
@@ -64,7 +64,7 @@ const NEVER = {};
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢（やさしい3・ほか4）・答えは1つ・答えと系統が資料の表どおり・出典がある`.replace("答えと系統が資料", "答えと系統が条文"), Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
-  check("問題：種類は17（やさしい6・ふつう6・むずかしい5）・表の種類と同じ", G.KINDS.length === 17 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "6,6,5" && Object.keys(TB).length === 17);
+  check("問題：種類は19（やさしい6・ふつう6・むずかしい7）・表の種類と同じ", G.KINDS.length === 19 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "6,6,7" && Object.keys(TB).length === 19);
   check("答えは6つの年齢とも出る・選び肢のもとの一覧（LEVELS）は若い順（画面の選び肢はわざと混ぜる）", ORDER.every((o) => G.KINDS.some((k) => k.ans === o)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER));
   check("2段目は3つ（要らない・持っていることが要る・経験の年数も要る）とも答えに出る", Object.keys(G.GROUPS).join() === "nashi,motsu,keiken" && Object.keys(G.GROUPS).every((g) => G.KINDS.some((k) => k.grp === g)));
   check("費用・病気などの欠格・罰則は出さない（説明に入れない）", !G.KINDS.some((k) => /費用|料金|病気|罰金|罰則|反則金/.test(k.why + k.key + k.look)));
@@ -101,6 +101,15 @@ const NEVER = {};
       prevK = ks;
     }
     check(`上級（2026-12-23 から）は前の日の上級と同じ種類が1日に${allow}つまで（むずかしい種類 ${K} 個。重なったのは ${same}/${total}）`, worst <= allow, `最大${worst}`);
+    {
+      // 2026-12-28 から上級は7種類（5→7）を3つずつ回し、前の日と重ならない。それより前の日（12-23〜12-27 を含む）は決まったとおり（2026-12-26 上級の49%が前の日と同じ種類だった）
+      const PIN = "2026-12-23=kenin-nishu+chugata-tokurei+junchu-shiken/ogata-tokurei 2026-12-24=ogata-tokurei+nishu-tokurei+junchu-shiken/chugata-tokurei 2026-12-25=chugata-tokurei+nishu-tokurei+junchu-shiken/kenin-nishu 2026-12-26=kenin-nishu+nishu-tokurei+chugata-tokurei/ogata-tokurei 2026-12-27=ogata-tokurei+junchu-shiken+nishu-tokurei/kenin-nishu";
+      const got = []; for (let t = Date.parse("2026-12-23"); t < Date.parse("2026-12-28"); t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); got.push(d + "=" + G.hardTags(d).map((x) => x.split("|")[0]).join("+") + "/" + G.dailyTags(d)[4].split("|")[0]); }
+      const NEW = ["chugata-nishu", "kenin-nishu-tokurei"], early = G.kindsOf(2, "2026-12-27");
+      let over = 0, tot = 0, ph = null, appear = new Set();
+      for (let i = 0; i < 365; i++) { const d = new Date(Date.parse("2026-12-28") + i * 864e5).toISOString().slice(0, 10), hk = G.hardTags(d).map((t) => t.split("|")[0]); hk.forEach((k) => appear.add(k)); if (ph) { tot++; if (hk.some((k) => ph.includes(k))) over++; } ph = hk; }
+      check(`上級：12/28 より前は決まったとおり・新しい種類（${NEW.join("・")}）は12/28 から・上級は7種類で、12/28 以降は前の日と重ならない（${over}/${tot}日）・7種類とも出る`, got.join(" ") === PIN && NEW.every((k) => !early.includes(k) && G.kindsOf(2, "2026-12-28").includes(k)) && G.kindsOf(2, "2026-12-28").length === 7 && over === 0 && appear.size >= 6, got.join(" "));
+    }
     check("上級（〜2026-12-22）は作ったときのまま（直した決まりは明日以降の日から）", G.hardTags("2026-12-22").join(" ") === "junchu-shiken|2026-12-22:h0 chugata-tokurei|2026-12-22:h1 nishu-tokurei|2026-12-22:h2", G.hardTags("2026-12-22").join(" "));
   }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-17 に作ったもの）
@@ -546,7 +555,7 @@ try {
   await q.close(); }
 { const q = await newPage(); await closeHow(q);
   await q.evaluate(() => { localStorage.setItem("mkn-v1", JSON.stringify({ v: 1, tut: true, days: {}, hdays: {}, adays: {}, dex: { constructor: 1, toString: 2, "gentsuki": 1 }, runs: {}, kofi: {}, ach: {}, ebest: 0 })); }); await q.reload(); await q.waitForTimeout(150);
-  check("記録に constructor などの鍵が入っても、免許帳と実績の種類に数えない（CodeRabbit funka-level#1）", (await q.textContent("#go-dex")).includes("1/17") && await q.evaluate(() => __nm.tally(__nm.load()).kinds) === 1, await q.textContent("#go-dex"));
+  check("記録に constructor などの鍵が入っても、免許帳と実績の種類に数えない（CodeRabbit funka-level#1）", (await q.textContent("#go-dex")).includes("1/19") && await q.evaluate(() => __nm.tally(__nm.load()).kinds) === 1, await q.textContent("#go-dex"));
   await q.close(); }
 { const bad = G.KINDS.filter((k) => { for (let i = 0; i < 200; i++) if (!G.GROUPS[G.make(`${k.id}|g${i}`).grp]) return true; return false; }).map((k) => k.id), used = new Set(G.KINDS.map((k) => k.grp));
   check("2段目「ほかの免許も要る？」：どの種類の問題も3つ（要らない・持っていることが要る・経験の年数も要る）のどれかで、3つとも使う", bad.length === 0 && Object.keys(G.GROUPS).join() === "nashi,motsu,keiken" && used.size === 3, bad.join(",")); }
